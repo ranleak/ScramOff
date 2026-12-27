@@ -37,8 +37,9 @@ async function main(): Promise<void> {
     address: `${config.host}:${config.port}`,
     environment: config.environment,
     engine: app.meta.engine,
-    barePath: config.proxy.barePath,
+    barePath: app.config.proxy.barePath,
     framePrefix: app.meta.paths.framePrefix,
+    stealth: app.config.stealth.enabled,
   });
 
   let shuttingDown = false;

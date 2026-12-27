@@ -28,9 +28,26 @@ export interface ServerConfig {
     ttlSeconds: number;
     bindToClientAddress: boolean;
     cookieName: string;
+    /** Header that carries the session token on proxy requests. */
+    headerName: string;
+    /** Header that carries the CSRF token on state-changing API calls. */
+    csrfHeaderName: string;
     cookieSecure: "auto" | true | false;
     requireSession: boolean;
   };
+  /**
+   * Experimental low-observability profile. The concrete identifiers come from
+   * the build manifest (`meta.paths`); this flag only records that the
+   * operator asked for the profile and drives the UI disclosure.
+   */
+  stealth: {
+    enabled: boolean;
+  };
+  /**
+   * JSON API prefix. The build manifest supplies it for the experimental
+   * profile; normal builds retain explicit runtime overrides.
+   */
+  apiPrefix: string;
   limits: {
     sessionRequestsPerMinute: number;
     ipRequestsPerMinute: number;
@@ -105,6 +122,15 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
     throw new Error(`${name} must be one of: ${allowed.join(", ")}`);
   }
   return raw as T;
+}
+
+/** HTTP header names are tokens; reject anything that could smuggle a header. */
+function normaliseHeaderName(value: string, name: string): string {
+  const candidate = value.trim();
+  if (!candidate || !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(candidate)) {
+    throw new Error(`${name} must be a valid HTTP header name: ${value}`);
+  }
+  return candidate.toLowerCase();
 }
 
 function normalisePath(value: string, fallback: string): string {
@@ -193,9 +219,21 @@ export function loadConfig(overrides: ConfigOverrides = {}): ServerConfig {
       ttlSeconds: int("SESSION_TTL_SECONDS", 12 * 60 * 60, 60, 7 * 24 * 60 * 60),
       bindToClientAddress: bool("SESSION_BIND_ADDRESS", true),
       cookieName: process.env.SESSION_COOKIE_NAME?.trim() || "scramoff_session",
+      headerName: normaliseHeaderName(
+        process.env.SESSION_HEADER?.trim() || "x-scramoff-session",
+        "SESSION_HEADER"
+      ),
+      csrfHeaderName: normaliseHeaderName(
+        process.env.CSRF_HEADER?.trim() || "x-scramoff-csrf",
+        "CSRF_HEADER"
+      ),
       cookieSecure,
       requireSession: bool("PROXY_REQUIRE_SESSION", true),
     },
+    stealth: {
+      enabled: bool("STEALTH_MODE", false),
+    },
+    apiPrefix: normalisePath(process.env.API_PREFIX ?? "/api/", "/api/"),
     limits: {
       sessionRequestsPerMinute: int("RATE_LIMIT_SESSION_RPM", 900, 10, 100_000),
       ipRequestsPerMinute: int("RATE_LIMIT_IP_RPM", 1800, 10, 200_000),
@@ -236,5 +274,7 @@ export function loadConfig(overrides: ConfigOverrides = {}): ServerConfig {
     session: { ...config.session, ...overrides.session },
     limits: { ...config.limits, ...overrides.limits },
     proxy: { ...config.proxy, ...overrides.proxy },
+    stealth: { ...config.stealth, ...overrides.stealth },
+    apiPrefix: overrides.apiPrefix ?? config.apiPrefix,
   };
 }

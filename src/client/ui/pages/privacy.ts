@@ -199,7 +199,12 @@ export function createPrivacyPage(env: AppEnv): PageHandle {
         h(
           "p",
           null,
-          "ScramOff exists to give people control over their own browsing and to make the behaviour of monitoring products legible. It is not intended, and must not be used, to evade school or workplace policy, to access material that is illegal, or to conceal wrongdoing."
+          "ScramOff exists to give people control over their own browsing and to make the behaviour of monitoring products legible. It is not intended, and must not be used, to access material that is illegal, or to conceal wrongdoing."
+        ),
+        h(
+          "p",
+          null,
+          "If you are a student, the rule is simple: do not use this to reach anything you would not want your school to see. A proxy that hides the request does not make the request harmless, and it does not make you anonymous to the network you are on. Protest the filter by arguing about it — with a teacher, a parent, a school board, or in public — rather than by pretending it is not there."
         ),
         h(
           "p",
@@ -211,7 +216,42 @@ export function createPrivacyPage(env: AppEnv): PageHandle {
           { class: "muted" },
           "Questions about this document: see the security contact in /.well-known/security.txt."
         )
-      )
+      ),
+      __ENGINE_PATHS__.stealth
+        ? card(
+            "doc-card",
+            h("h2", null, "Experimental low-observability build"),
+            h(
+              "p",
+              null,
+              "This deployment was built with STEALTH_MODE: its service worker, engine assets, API routes, proxy mount and session headers use neutral, secret-derived names instead of the defaults. That reduces passive, path-and-name classification. It is not anonymity."
+            ),
+            h(
+              "ul",
+              { class: "bullet-list bullet-list--warn" },
+              h(
+                "li",
+                null,
+                "It does not change what the engine's code contains, and it does not hide the engine from a client that downloads and reads it."
+              ),
+              h(
+                "li",
+                null,
+                "It does not defeat TLS interception, a device agent, or a domain that has already been categorised as a proxy."
+              ),
+              h(
+                "li",
+                null,
+                "It does not make the rules go away. Do not use it to hide wrongdoing, and do not access anything you would not want your school to see."
+              )
+            ),
+            h(
+              "p",
+              { class: "muted" },
+              "Operators: see docs/LOW-OBSERVABILITY.md. The concrete identifiers live in the build manifest and rotate when STEALTH_SECRET rotates."
+            )
+          )
+        : null
     ),
     footer(env)
   );

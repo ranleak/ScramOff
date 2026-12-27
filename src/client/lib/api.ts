@@ -90,16 +90,16 @@ export class ApiClient {
   }
 
   async config(): Promise<PublicConfig> {
-    return request<PublicConfig>("/api/config");
+    return request<PublicConfig>(`${__ENGINE_PATHS__.apiPrefix}config`);
   }
 
   async health(): Promise<HealthInfo> {
-    return request<HealthInfo>("/api/health", {}, 5000);
+    return request<HealthInfo>(`${__ENGINE_PATHS__.apiPrefix}health`, {}, 5000);
   }
 
   /** Obtain (or refresh) the proxy session token used for transport requests. */
   async createSession(): Promise<SessionInfo> {
-    const info = await request<SessionInfo>("/api/session");
+    const info = await request<SessionInfo>(`${__ENGINE_PATHS__.apiPrefix}session`);
     this.sessionInfo = info;
     return info;
   }
@@ -108,9 +108,9 @@ export class ApiClient {
   async rotateSession(): Promise<SessionInfo> {
     const csrf = this.sessionInfo?.csrf;
     if (!csrf) throw new ApiError("No session to rotate.", 0, "no_session");
-    const info = await request<SessionInfo>("/api/session/rotate", {
+    const info = await request<SessionInfo>(`${__ENGINE_PATHS__.apiPrefix}session/rotate`, {
       method: "POST",
-      headers: { "X-Scramoff-CSRF": csrf },
+      headers: { [__ENGINE_PATHS__.csrfHeader]: csrf },
     });
     this.sessionInfo = info;
     return info;

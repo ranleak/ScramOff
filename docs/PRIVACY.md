@@ -105,13 +105,32 @@ The operator has (see [DEPLOYMENT.md](DEPLOYMENT.md)):
   there is no CDN, no Google Fonts, no external script.
 - **No cookies beyond the session.** The session cookie is `HttpOnly`,
   `SameSite=Strict`, `Path=/`, and `Secure` over HTTPS.
-- **Self-describing build.** `/api/health` reports the app version, build time and
-  engine build hash so users can audit what is running.
+- **Self-describing build.** `GET <api-prefix>/health` reports the app version, build
+  time and engine build hash so users can audit what is running. The prefix is
+  `/api/` unless the deployment was built with `STEALTH_MODE`.
 
 If you fork or host ScramOff, keep this document honest: update it when your
 deployment behaves differently (extra logging, extra proxies, extra headers).
 
-## 6. Retention summary
+## 6. The experimental low-observability profile
+
+A deployment can be built with `STEALTH_MODE=true` and a `STEALTH_SECRET`. That
+derives the service worker, engine asset names, API prefix, proxy mount, frame
+prefix, session header and cookie name from the secret, so the deployment is not
+recognisable by the default ScramOff/Scramjet path names.
+
+**What it changes:** names only. **What it does not change:** the engine code
+(code unchanged), the operator's visibility, the network's visibility, the
+destination's view, or any rule that applies to you.
+
+It is not anonymity, it does not defeat TLS interception or a device agent, and it
+does not reclassify a domain that is already categorised as a proxy. The full
+analysis is in [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md).
+
+**Students:** do not use it to reach anything you would not want your school to see.
+A proxy that hides the request does not make the request harmless.
+
+## 7. Retention summary
 
 | Data                         | Retention                                                             |
 | ---------------------------- | --------------------------------------------------------------------- |

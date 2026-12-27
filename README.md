@@ -55,6 +55,11 @@ position, including its boundaries, is in [docs/PROTEST.md](docs/PROTEST.md).
   connections. Read [docs/PRIVACY.md](docs/PRIVACY.md) before trusting it with anything
   sensitive, and [docs/SECURITY-THREAT-MODEL.md](docs/SECURITY-THREAT-MODEL.md) before
   exposing it to a network.
+- **Hide wrongdoing.** The optional low-observability profile changes this deployment's
+  own path and header names; it does not change behaviour, rules or records, and it does
+  not hide the engine's code. Students are told in the app: do not use it to reach
+  anything you would not want your school to see. See
+  [docs/LOW-OBSERVABILITY.md](docs/LOW-OBSERVABILITY.md).
 
 ---
 
@@ -68,7 +73,8 @@ position, including its boundaries, is in [docs/PROTEST.md](docs/PROTEST.md).
 | Privacy      | Tracker/host blocklist (200+ hosts, subdomain aware), third-party cookie suppression in both directions, referrer minimisation, `DNT`/`Sec-GPC`, tracking-parameter stripping, HTTP→HTTPS upgrade, optional WebRTC removal, per-tab request statistics.                                 |
 | Security     | Signed stateless sessions, CSRF tokens, origin checks, SSRF/policy filtering of destinations, rate limits per session and per network, capped concurrency, hardened response headers, strict CSP on the app shell, hashed build manifest with boot-time integrity verification and SRI. |
 | Operations   | One production build (`dist/client` + `dist/server`), integrity manifest, pre-compressed assets, health/metrics endpoints, systemd/Docker/nginx examples, dependency + license documentation.                                                                                           |
-| Tests        | 141 Vitest cases: URL parsing, SSRF policy, sessions, rate limiting, cookie/header policy, privacy plugin wiring against the real hook contract, HTTP integration tests including a live proxied request.                                                                               |
+| Experimental | Optional, off-by-default low-observability profile (`STEALTH_MODE` + `STEALTH_SECRET`): secret-derived neutral paths, filenames and headers. General-purpose, not vendor-specific, and documented with hard limits — see [docs/LOW-OBSERVABILITY.md](docs/LOW-OBSERVABILITY.md).        |
+| Tests        | 161 Vitest cases: URL parsing, SSRF policy, sessions, rate limiting, cookie/header policy, privacy plugin wiring against the real hook contract, HTTP integration tests including a live proxied request, and the low-observability profile.                                            |
 
 ## Quick start
 
@@ -111,6 +117,11 @@ browser ──► ScramOff app (/, /browse, /settings, /about, /privacy)
            bare v3 endpoint (/bare/v3/) ──► destination site
 ```
 
+Those are the default paths. A deployment built with `STEALTH_MODE` replaces all
+of them with secret-derived neutral names; in that profile the client and server
+read the same values from the hashed, integrity-checked build manifest, so they
+cannot drift.
+
 1. The page registers `/sw.js`, which imports the Scramjet controller worker and
    takes over the frame prefix (`/~/sj/`).
 2. `POST /api/session` (or `GET`) mints a signed session. The token is returned in
@@ -134,21 +145,22 @@ browser ──► ScramOff app (/, /browse, /settings, /about, /privacy)
 All server settings are environment variables. The full table, defaults and
 rationale live in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The essentials:
 
-| Variable                                       | Default              | Purpose                                                                           |
-| ---------------------------------------------- | -------------------- | --------------------------------------------------------------------------------- |
-| `SESSION_SECRET`                               | —                    | **Required in production** (≥32 chars). Signs session tokens and CSRF values.     |
-| `PORT` / `HOST`                                | `8787` / `0.0.0.0`   | Listen address.                                                                   |
-| `PUBLIC_ORIGIN`                                | derived from `Host`  | Canonical origin, used for origin checks and cookie scope. Set it behind a proxy. |
-| `TRUST_PROXY`                                  | `false`              | Trust `X-Forwarded-For`/`Proto` (only behind your own reverse proxy).             |
-| `PROXY_ALLOWED_HOSTS` / `PROXY_BLOCKED_HOSTS`  | empty                | Comma-separated host suffixes to restrict/deny destinations.                      |
-| `PROXY_ALLOWED_PORTS`                          | any                  | Comma-separated port allowlist.                                                   |
-| `PROXY_REQUIRE_SESSION`                        | `true`               | Refuse proxy traffic without a valid session.                                     |
-| `RATE_LIMIT_SESSION_RPM` / `RATE_LIMIT_IP_RPM` | `900` / `1800`       | Sliding-window budgets.                                                           |
-| `MAX_CONCURRENT_REQUESTS`                      | `64`                 | Per-instance in-flight cap.                                                       |
-| `GLOBAL_DAILY_REQUESTS`                        | `0` (unlimited)      | Hard daily ceiling for public deployments.                                        |
-| `ADMIN_TOKEN`                                  | unset                | Enables `/api/metrics`; unset keeps the endpoint invisible.                       |
-| `INTEGRITY_STRICT`                             | `true` in production | Refuse to boot if a shipped asset does not match the build manifest.              |
-| `ENGINE_BASE` / `FRAME_PREFIX`                 | `/vendor` / `/~/sj/` | Build-time engine paths, for deployments that want neutral URLs.                  |
+| Variable                                       | Default              | Purpose                                                                                                                    |
+| ---------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`                               | —                    | **Required in production** (≥32 chars). Signs session tokens and CSRF values.                                              |
+| `PORT` / `HOST`                                | `8787` / `0.0.0.0`   | Listen address.                                                                                                            |
+| `PUBLIC_ORIGIN`                                | derived from `Host`  | Canonical origin, used for origin checks and cookie scope. Set it behind a proxy.                                          |
+| `TRUST_PROXY`                                  | `false`              | Trust `X-Forwarded-For`/`Proto` (only behind your own reverse proxy).                                                      |
+| `PROXY_ALLOWED_HOSTS` / `PROXY_BLOCKED_HOSTS`  | empty                | Comma-separated host suffixes to restrict/deny destinations.                                                               |
+| `PROXY_ALLOWED_PORTS`                          | any                  | Comma-separated port allowlist.                                                                                            |
+| `PROXY_REQUIRE_SESSION`                        | `true`               | Refuse proxy traffic without a valid session.                                                                              |
+| `RATE_LIMIT_SESSION_RPM` / `RATE_LIMIT_IP_RPM` | `900` / `1800`       | Sliding-window budgets.                                                                                                    |
+| `MAX_CONCURRENT_REQUESTS`                      | `64`                 | Per-instance in-flight cap.                                                                                                |
+| `GLOBAL_DAILY_REQUESTS`                        | `0` (unlimited)      | Hard daily ceiling for public deployments.                                                                                 |
+| `ADMIN_TOKEN`                                  | unset                | Enables `/api/metrics`; unset keeps the endpoint invisible.                                                                |
+| `INTEGRITY_STRICT`                             | `true` in production | Refuse to boot if a shipped asset does not match the build manifest.                                                       |
+| `ENGINE_BASE` / `FRAME_PREFIX`                 | `/vendor` / `/~/sj/` | Build-time engine paths, for deployments that want neutral URLs.                                                           |
+| `STEALTH_MODE` / `STEALTH_SECRET`              | `false` / —          | Experimental: derive every internal path/name from the secret. See [docs/LOW-OBSERVABILITY.md](docs/LOW-OBSERVABILITY.md). |
 
 Example minimal production start:
 
@@ -183,6 +195,7 @@ docs/                deployment, threat model, privacy, compatibility, EdTech no
 - [docs/PRIVACY.md](docs/PRIVACY.md) — exactly what is processed, stored, logged and shown.
 - [docs/BROWSER-COMPATIBILITY.md](docs/BROWSER-COMPATIBILITY.md) — what works where, and why.
 - [docs/EDTECH-COMPATIBILITY.md](docs/EDTECH-COMPATIBILITY.md) — behaviour on managed/filtered networks.
+- [docs/LOW-OBSERVABILITY.md](docs/LOW-OBSERVABILITY.md) — the experimental neutral-path profile: what it does, what it cannot do, and the advisory.
 - [SECURITY.md](SECURITY.md) — reporting a vulnerability.
 - [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) — dependency licenses and attribution.
 
@@ -190,7 +203,7 @@ docs/                deployment, threat model, privacy, compatibility, EdTech no
 
 ```bash
 npm run typecheck   # TypeScript, no emit
-npm test            # 141 tests, including a live proxied request
+npm test            # 161 tests, including a live proxied request
 npm run audit       # reviewed allowlist: any new advisory fails the build
 npm run verify:assets
 ```

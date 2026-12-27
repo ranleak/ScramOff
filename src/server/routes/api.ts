@@ -30,14 +30,18 @@ export interface ApiDeps {
   adminToken: string | null;
   integrity: { ok: boolean; checked: number };
   bareUrl: string;
+  apiPrefix: string;
   sessionTtlSeconds: number;
   cookieName: string;
+  csrfHeaderName: string;
   requireSession: boolean;
 }
 
 export async function handleApi(ctx: RequestContext, deps: ApiDeps): Promise<boolean> {
   const { pathname } = ctx.url;
-  if (!pathname.startsWith("/api/")) return false;
+  const prefix = deps.apiPrefix;
+  if (!pathname.startsWith(prefix)) return false;
+  const route = pathname.slice(prefix.length);
 
   const origin = checkOrigin(
     {
@@ -55,16 +59,16 @@ export async function handleApi(ctx: RequestContext, deps: ApiDeps): Promise<boo
     return true;
   }
 
-  switch (pathname) {
-    case "/api/health":
+  switch (route) {
+    case "health":
       return health(ctx, deps);
-    case "/api/config":
+    case "config":
       return publicConfig(ctx, deps);
-    case "/api/session":
+    case "session":
       return mintSession(ctx, deps);
-    case "/api/session/rotate":
+    case "session/rotate":
       return rotateSession(ctx, deps);
-    case "/api/metrics":
+    case "metrics":
       return adminMetrics(ctx, deps);
     default:
       sendError(ctx.res, 404, "not_found", "Unknown API endpoint.");
@@ -130,7 +134,7 @@ async function mintSession(ctx: RequestContext, deps: ApiDeps): Promise<boolean>
 async function rotateSession(ctx: RequestContext, deps: ApiDeps): Promise<boolean> {
   if (!requireSameOrigin(ctx, deps)) return true;
 
-  const csrfHeader = ctx.headers["x-scramoff-csrf"];
+  const csrfHeader = ctx.headers[deps.csrfHeaderName];
   if (!deps.session.verifyCsrf(ctx.session, csrfHeader)) {
     deps.metrics.increment("session.csrf_rejected");
     sendError(ctx.res, 403, "csrf_failed", "Missing or invalid CSRF token.");

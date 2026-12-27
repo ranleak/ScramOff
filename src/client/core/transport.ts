@@ -48,7 +48,7 @@ export class SessionTransport extends BareClient implements ProxyTransport {
       passStatus
     );
     const token = this.tokenProvider();
-    if (token) headers.set("x-scramoff-session", token);
+    if (token) headers.set(__ENGINE_PATHS__.sessionHeader, token);
     return headers;
   }
 
@@ -74,7 +74,7 @@ function estimateSize(response: TransferrableResponse): number {
 }
 
 export interface TransportOptions {
-  /** Bare server endpoint, e.g. `/bare/v3/`. */
+  /** Bare server endpoint, using the deployment's configured mount path. */
   bareUrl: string;
   /** Provider for the current session token. */
   token: () => string | null;

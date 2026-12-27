@@ -19,8 +19,10 @@ declare global {
   /** True for development builds. */
   const __DEV__: boolean;
 
-  /** Engine asset locations, resolved at build time. */
+  /** Engine asset locations and neutral identifiers, resolved at build time. */
   const __ENGINE_PATHS__: {
+    /** True when the experimental low-observability profile is active. */
+    stealth: boolean;
     engineBase: string;
     controllerBase: string;
     framePrefix: string;
@@ -32,6 +34,11 @@ declare global {
     virtualWasm: string;
     directories: { scramjet: string; controller: string };
     serviceWorker: string;
+    barePath: string;
+    apiPrefix: string;
+    sessionHeader: string;
+    csrfHeader: string;
+    cookieName: string;
   };
 
   // eslint-disable-next-line no-var

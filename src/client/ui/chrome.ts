@@ -183,6 +183,31 @@ export function privacyNotice(env: AppEnv): HTMLElement {
   );
 }
 
+/**
+ * The student advisory, shown on the home page next to the other notices.
+ *
+ * It is deliberately short and concrete: the project's whole point is to make
+ * filtering and surveillance visible, so the one rule that keeps it on the right
+ * side of its own purpose is "don't use it to hide things you'd be happy for the
+ * school to see". The full position is on the Privacy page.
+ */
+export function studentNotice(env: AppEnv): HTMLElement {
+  return h(
+    "div",
+    { class: "notice notice--student" },
+    h("span", { class: "notice__glyph" }, icon("info", 16)),
+    h(
+      "p",
+      null,
+      "If you are a student: treat this like any other connection to your school's ",
+      "network. Do not use it to reach anything you would not want your school to see, and ",
+      "do not use it to hide wrongdoing. ScramOff exists to make filtering and monitoring ",
+      "visible and contestable — not to help anyone get away with something. ",
+      h("a", { href: "/privacy", class: "link" }, "Responsible use")
+    )
+  );
+}
+
 export function footer(env: AppEnv): HTMLElement {
   const config = env.config;
   return h(

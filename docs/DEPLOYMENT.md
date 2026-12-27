@@ -23,7 +23,7 @@ telemetry, no phone-home. Everything below assumes you control the host.
 ```bash
 npm ci                     # exact, audited dependency tree
 npm run typecheck          # TypeScript, no emit
-npm test                   # 141 tests
+npm test                   # 161 tests
 npm run build              # client + engine + SW + manifest, then the server bundle
 npm run verify:assets      # re-hash dist/client against dist/build-meta.json
 npm audit --omit=dev       # dependency audit
@@ -51,8 +51,11 @@ Build characteristics:
 - **Subresource Integrity**: the server injects `integrity` attributes for the engine scripts, the app bundle and the stylesheet from `build-meta.json`.
 - **Boot-time verification**: with `INTEGRITY_STRICT=true` (the production default) the server hashes every advertised file and refuses to start if anything differs. This is the defence against an attacker who can write to `dist/client` — the classic way to inject code into proxied pages.
 - **Engine files are copied verbatim** from `@mercuryworkshop/scramjet` and
-  `@mercuryworkshop/scramjet-controller`; we never patch them, which keeps engine
-  upgrades a version bump.
+  `@mercuryworkshop/scramjet-controller`; we never patch their code, which keeps
+  engine upgrades a version bump. The only edit is dropping the dead
+  `sourceMappingURL` comment (no source map is shipped). Under `STEALTH_MODE` the
+  files are additionally given neutral, secret-derived names — see
+  [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md).
 
 ## 3. Run
 
@@ -85,7 +88,7 @@ exiting.
 | `SESSION_COOKIE_NAME`             | `scramoff_session`                     | Cookie name.                                                                                                                       |
 | `SESSION_COOKIE_SECURE`           | `auto`                                 | `auto` adds `Secure` when the public origin is HTTPS.                                                                              |
 | `PROXY_REQUIRE_SESSION`           | `true`                                 | Refuse proxy traffic without a valid session token.                                                                                |
-| `BARE_PATH`                       | `/bare/v3/`                            | Mount path of the bare server. Must match what the client is told via `/api/config`.                                               |
+| `BARE_PATH`                       | `/bare/v3/`                            | Mount path of the bare server. The build manifest supplies the matching client URL.                                                |
 | `PROXY_BLOCK_PRIVATE_NETWORKS`    | `true`                                 | Refuse loopback, RFC1918, CGNAT, link-local, multicast, `.local`/`.internal` targets.                                              |
 | `PROXY_ALLOWED_HOSTS`             | empty                                  | Comma-separated suffix allowlist. If set, **only** these hosts can be reached.                                                     |
 | `PROXY_BLOCKED_HOSTS`             | empty                                  | Comma-separated suffix denylist.                                                                                                   |
@@ -106,10 +109,22 @@ exiting.
 
 Build-time variables (they change emitted paths, so rebuild after changing them):
 
-| Variable       | Default   | Description                                                                 |
-| -------------- | --------- | --------------------------------------------------------------------------- |
-| `ENGINE_BASE`  | `/vendor` | Path prefix for engine assets, e.g. `/assets/v` for less recognisable URLs. |
-| `FRAME_PREFIX` | `/~/sj/`  | URL prefix occupied by proxied documents.                                   |
+| Variable         | Default     | Description                                                                                                                      |
+| ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `ENGINE_BASE`    | `/vendor`   | Path prefix for engine assets, e.g. `/assets/v` for less recognisable URLs.                                                      |
+| `FRAME_PREFIX`   | `/~/sj/`    | URL prefix occupied by proxied documents.                                                                                        |
+| `BARE_PATH`      | `/bare/v3/` | Mount path of the bare server (also a runtime variable).                                                                         |
+| `API_PREFIX`     | `/api/`     | Prefix for the JSON API.                                                                                                         |
+| `STEALTH_MODE`   | `false`     | **Experimental.** Derive every identifier above from `STEALTH_SECRET` instead. See [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md). |
+| `STEALTH_SECRET` | —           | Required when `STEALTH_MODE=true` (≥16 chars). Rotating it rotates the whole fingerprint.                                        |
+
+`STEALTH_MODE` is also read at boot: the server warns if it disagrees with the
+build manifest, and the manifest wins. `STEALTH_SECRET` is **not** needed at
+runtime — the server trusts the hashed, integrity-checked manifest. For
+`STEALTH_MODE`, do not mix runtime path or header overrides into that fingerprint.
+Normal builds retain explicit runtime overrides for compatibility, but changing
+`API_PREFIX`, `SESSION_HEADER` or `CSRF_HEADER` requires rebuilding so the client
+and server agree.
 
 ## 4. Reverse proxy
 
@@ -229,16 +244,19 @@ dependencies and a non-root user. See [`Dockerfile`](../Dockerfile).
 
 | Endpoint                                           | Auth                                         | Contents                                                                                                        |
 | -------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`                                  | none                                         | `status`, app version, build time, engine version, integrity result (file count, ok flag).                      |
-| `GET /api/metrics`                                 | `X-Admin-Token` (or `Authorization: Bearer`) | Counters: sessions minted, proxy allowed/blocked with reasons, rate-limit rejections, integrity result, uptime. |
-| `GET /api/config`                                  | none                                         | Non-secret client configuration.                                                                                |
+| `GET <api-prefix>/health`                          | none                                         | `status`, app version, build time, engine version, integrity result (file count, ok flag).                      |
+| `GET <api-prefix>/metrics`                         | `X-Admin-Token` (or `Authorization: Bearer`) | Counters: sessions minted, proxy allowed/blocked with reasons, rate-limit rejections, integrity result, uptime. |
+| `GET <api-prefix>/config`                          | none                                         | Non-secret client configuration.                                                                                |
 | `GET /robots.txt`, `GET /.well-known/security.txt` | none                                         | `Disallow: /` and a disclosure contact.                                                                         |
+
+`<api-prefix>` is `/api/` by default and a secret-derived path under
+`STEALTH_MODE`.
 
 Log lines are JSON with a `msg` field; notable events are `asset integrity
 verified`, `scramoff listening`, `proxy request failed`, `shutting down`.
 
 Recommended alerts: integrity failure at boot, sustained `proxy.rejected.*`
-counters (abuse or a misconfigured client), and p95 latency of `/api/health`.
+counters (abuse or a misconfigured client), and p95 latency of `<api-prefix>/health`.
 
 ## 8. Upgrading
 

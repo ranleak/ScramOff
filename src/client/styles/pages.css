@@ -295,6 +295,11 @@
     linear-gradient(120deg, rgba(78, 225, 193, 0.1), rgba(139, 156, 255, 0.06)), var(--surface);
 }
 
+.notice--student {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
 .notice__glyph {
   color: var(--violet);
   margin-top: 2px;
