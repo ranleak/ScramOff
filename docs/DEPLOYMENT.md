@@ -242,9 +242,12 @@ counters (abuse or a misconfigured client), and p95 latency of `/api/health`.
 
 ## 8. Upgrading
 
-1. `npm ci && npm test && npm run build && npm run verify:assets && npm audit --omit=dev`
+1. `npm ci && npm run build && npm run build:server && npm test && npm run verify:assets && npm run audit`
 2. Restart the service. Boot logs must show `asset integrity verified` and a new
-   `engine.build` hash.
+   `engine.build` hash. **A restart is required after every rebuild**: the shell HTML,
+   the build manifest and the asset hashes are read once at boot, so a running process
+   keeps serving the previous build (and its hashed filenames will no longer exist).
+   `ALLOW_EMBEDDING` and everything else in the table below is read the same way.
 3. Bump the engine deliberately: `npm install @mercuryworkshop/scramjet@<version>
 @mercuryworkshop/scramjet-controller@<version> @mercuryworkshop/scramjet-utils@<version>` —
    versions must stay compatible (the controller asserts a matching minor), then

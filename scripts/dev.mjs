@@ -12,7 +12,7 @@
  * assets, integrity manifest), which is what makes proxy bugs reproducible.
  */
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -59,6 +59,10 @@ function shutdown(code) {
 
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
+
+// Build once *before* starting the server: the watch loop empties dist/client on
+// every rebuild, and the server refuses to start without a shell.
+execFileSync("node", ["scripts/build.mjs", "--dev"], { cwd: ROOT, stdio: "inherit" });
 
 run("client", "node", ["scripts/build.mjs", "--dev", "--watch"]);
 run("server", "node", ["--import", "tsx", "src/server/index.ts"], {

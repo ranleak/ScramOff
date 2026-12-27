@@ -78,7 +78,18 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
     logger.info("asset integrity verified", { files: integrity.checked });
   }
 
-  const shell = await loadShell(config.clientDir, meta);
+  /**
+   * In development the client is rebuilt underneath a running server, so the
+   * shell is re-read for every request. Production reads it once at boot: the
+   * build manifest is verified at that point and the assets cannot change
+   * without a restart (see docs/DEPLOYMENT.md).
+   */
+  let shell = await loadShell(config.clientDir, meta);
+  async function currentShell() {
+    if (config.environment !== "development") return shell;
+    shell = await loadShell(config.clientDir, meta);
+    return shell;
+  }
   const extraBlocklist = await loadExtraBlocklist(config.blocklistFilePath, logger);
 
   const sessionService = new SessionService({
@@ -367,19 +378,20 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
   }
 
   async function serveShell(ctx: RequestContext): Promise<void> {
+    const current = await currentShell();
     attachHeaders(ctx.res, "app", ctx);
     ctx.res.setHeader("Cache-Control", "no-cache");
-    ctx.res.setHeader("ETag", shell.etag);
-    if (ctx.req.headers["if-none-match"] === shell.etag) {
+    ctx.res.setHeader("ETag", current.etag);
+    if (ctx.req.headers["if-none-match"] === current.etag) {
       ctx.res.writeHead(304);
       ctx.res.end();
       return;
     }
     ctx.res.setHeader("Content-Type", "text/html; charset=utf-8");
-    ctx.res.setHeader("Content-Length", String(Buffer.byteLength(shell.html)));
+    ctx.res.setHeader("Content-Length", String(Buffer.byteLength(current.html)));
     ctx.res.writeHead(200);
     if (ctx.req.method === "HEAD") ctx.res.end();
-    else ctx.res.end(shell.html);
+    else ctx.res.end(current.html);
   }
 
   async function serveEngineAsset(ctx: RequestContext): Promise<void> {
