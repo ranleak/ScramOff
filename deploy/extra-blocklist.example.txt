@@ -1,0 +1,5 @@
+# Extra blocked host suffixes, one per line. Comments start with '#'.
+# Merged with the built-in tracker list on the client (GET /api/config).
+#
+# Example: a district's own logging endpoint that pages should not reach.
+# analytics.school-portal.test

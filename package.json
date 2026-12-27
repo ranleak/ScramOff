@@ -1,0 +1,54 @@
+{
+  "name": "scramoff",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ScramOff - a privacy-focused web proxy built on the Scramjet engine.",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "keywords": [
+    "privacy",
+    "proxy",
+    "scramjet",
+    "web-proxy"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "build:client": "vite build",
+    "build:server": "node scripts/build-server.mjs",
+    "start": "node dist/server/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "audit": "node scripts/audit.mjs",
+    "verify:assets": "node scripts/verify-assets.mjs",
+    "lint:format": "prettier --check ."
+  },
+  "dependencies": {
+    "@mercuryworkshop/bare-transport": "1.0.0",
+    "@mercuryworkshop/proxy-transports": "1.0.2",
+    "@mercuryworkshop/scramjet": "2.1.0",
+    "@mercuryworkshop/scramjet-controller": "0.1.0",
+    "@mercuryworkshop/scramjet-utils": "0.1.0",
+    "@tomphttp/bare-server-node": "2.0.6"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/ws": "8.18.1",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "prettier": "3.6.2",
+    "tsx": "4.21.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "ws": "8.23.1"
+  },
+  "overrides": {
+    "esbuild": "0.28.2"
+  }
+}
