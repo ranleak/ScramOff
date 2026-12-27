@@ -1,0 +1,19 @@
+{
+  "name": "ScramOff",
+  "short_name": "ScramOff",
+  "description": "Privacy-focused web proxy built on the Scramjet engine.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "categories": ["productivity", "utilities", "security"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

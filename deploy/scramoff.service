@@ -1,0 +1,36 @@
+[Unit]
+Description=ScramOff privacy proxy
+Documentation=https://github.com/ranleak/ScramOff
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scramoff
+Group=scramoff
+WorkingDirectory=/opt/scramoff
+EnvironmentFile=/etc/scramoff/env
+ExecStart=/usr/bin/node dist/server/index.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+
+# Sandboxing: the process serves files it does not need to write.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/scramoff
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallFilter=@system-service
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
