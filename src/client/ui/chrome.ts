@@ -140,6 +140,29 @@ export function suggestions(env: AppEnv): HTMLElement {
   );
 }
 
+/**
+ * Protest framing shown on the home page. It states what the site is for, who it
+ * is against, and — in the same breath — what it is not, so the disclaimers are
+ * never further away than the address bar.
+ */
+export function protestNotice(env: AppEnv): HTMLElement {
+  return h(
+    "div",
+    { class: "notice notice--protest" },
+    h("span", { class: "notice__glyph" }, icon("shield", 16)),
+    h(
+      "p",
+      null,
+      "A protest site about EdTech filtering and student surveillance — ",
+      "built because inaccurate blocking cuts students off from mental-health and identity ",
+      "resources, and because being watched should not be the price of learning. ",
+      h("a", { href: "/about", class: "link" }, "Why this exists"),
+      ". Educational use only: not affiliated with any vendor, not a full browser, ",
+      "and not a permanent fix."
+    )
+  );
+}
+
 export function privacyNotice(env: AppEnv): HTMLElement {
   return h(
     "div",
@@ -192,7 +215,9 @@ export function footer(env: AppEnv): HTMLElement {
       "p",
       { class: "site-footer__legal" },
       "Built on the Scramjet engine. ScramOff is free software under the AGPL-3.0. ",
-      "It is not a tool for evading school policy or hiding prohibited activity."
+      "A protest site about EdTech filtering and student surveillance: educational use ",
+      "only, no affiliation with any vendor, not a full browser, not a permanent ",
+      "solution, and not a way to hide wrongdoing."
     )
   );
 }

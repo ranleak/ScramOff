@@ -18,12 +18,12 @@ export function createPrivacyPage(env: AppEnv): PageHandle {
     h(
       "header",
       { class: "page-head" },
-      h("p", { class: "page-head__eyebrow" }, "Privacy"),
+      h("p", { class: "page-head__eyebrow" }, "Privacy · educational protest project"),
       h("h1", null, "What is processed, where, and for how long"),
       h(
         "p",
         { class: "page-head__lead" },
-        "ScramOff is a client-side proxy. Most of the work — rewriting pages, blocking trackers, holding cookies — happens in your browser. The parts that leave your device are listed below, next to who can see them."
+        "ScramOff is a client-side proxy. Most of the work — rewriting pages, blocking trackers, holding cookies — happens in your browser. The parts that leave your device are listed below, next to who can see them. This is a protest site published for educational purposes only: it is not a full browser, not a permanent solution, and not a tool for hiding wrongdoing. Vendor names on this site are trademarks of their owners, used descriptively; no vendor code or material is used or reproduced."
       )
     ),
     card(

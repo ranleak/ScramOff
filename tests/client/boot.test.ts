@@ -57,6 +57,31 @@ describe("application shell", () => {
     expect(text).toContain(expected);
   });
 
+  it("states what the project is against, specifically", async () => {
+    const text = document.body.textContent?.replace(/\s+/g, " ") ?? "";
+    // Filtering accuracy, the students it falls on, and the surveillance itself.
+    expect(text).toMatch(/crisis line/i);
+    expect(text).toMatch(/mental-health/i);
+    expect(text).toMatch(/queer/i);
+    expect(text).toMatch(/Black or brown/i);
+    expect(text).toMatch(/surveillance/i);
+    expect(text).toMatch(/privacy rights/i);
+  });
+
+  it("carries the required disclaimers", async () => {
+    const text = document.body.textContent?.replace(/\s+/g, " ") ?? "";
+    // Intellectual property of the vendors named.
+    expect(text).toMatch(/not intended to harm the intellectual property of Lightspeed/i);
+    expect(text).toMatch(/no proprietary functionality is reproduced/i);
+    expect(text).toMatch(/not affiliated with, endorsed by/i);
+    // Legality.
+    expect(text).toMatch(/not meant to facilitate illegal activity/i);
+    // Scope and lifespan.
+    expect(text).toMatch(/not a full browser/i);
+    expect(text).toMatch(/temporary fix, not a permanent solution/i);
+    expect(text).toMatch(/educational purposes only/i);
+  });
+
   it("renders a privacy page that is honest about limits", async () => {
     history.pushState({}, "", "/privacy");
     window.dispatchEvent(new window.PopStateEvent("popstate"));
@@ -64,6 +89,17 @@ describe("application shell", () => {
     const text = document.body.textContent ?? "";
     expect(text).toContain("not");
     expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+  });
+
+  it("puts the protest framing and disclaimers on the home page", async () => {
+    history.pushState({}, "", "/");
+    window.dispatchEvent(new window.PopStateEvent("popstate"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const text = document.body.textContent?.replace(/\s+/g, " ") ?? "";
+    expect(text).toMatch(/protest site about EdTech filtering and student surveillance/i);
+    expect(text).toMatch(/Educational use only/i);
+    expect(text).toMatch(/not a full browser/i);
+    expect(text).toMatch(/not a permanent fix/i);
   });
 
   it("survives an unreachable API", () => {

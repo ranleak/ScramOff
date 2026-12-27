@@ -84,13 +84,53 @@ Nothing here derives from that product, its credentials, its detection logic or 
 proprietary functionality. If you have a legitimate need to study a filtering product,
 obtain it from the vendor under its own license and terms.
 
-## 5. Policy and ethics
+## 5. Policy, ethics and legal boundaries
 
-- ScramOff is published as a privacy tool for people who are allowed to use it, and as
-  a demonstration that transparency and control are possible.
-- It is not marketed as a way to defeat school security policies, bypass access
-  controls, or conceal prohibited activity, and it should not be deployed that way.
-- Operators are responsible for their own acceptable-use rules. If your deployment is
-  meant to be auditable, keep the default privacy posture of _no destination logs_ and
-  publish that fact — logging destinations is a policy decision the operator must make
-  explicitly, and it changes what you must disclose to users.
+### 5.1 What is being objected to
+
+ScramOff is published specifically in protest of EdTech filtering and surveillance as
+commonly deployed:
+
+- **Inaccurate blocking.** Vendor-maintained categories, applied district-wide, sweep up
+  crisis and mental-health information, trans and queer health resources, sex education,
+  harm-reduction advice and peer support, and label them `adult`, `unknown` or
+  `proxy/anonymizer`. The block page usually does not say what matched, who decided, or
+  how to appeal. Students looking for help are told the site is unavailable — sometimes
+  in an emergency. Filtering products including **Lightspeed Systems** are widely reported
+  by students, teachers and journalists to misclassify exactly these categories.
+- **Disparate impact.** Identity content reads as adult content, community organising as
+  activism, research on race and sexuality as controversy. Queer students, and Black and
+  brown students, meet the block page most often; keyword alerting turns curiosity into a
+  disciplinary record.
+- **Surveillance as a default.** Appliances, extensions and device agents log searches,
+  page titles and screenshots, sometimes escalating keyword- or keystroke-level alerts to
+  an adult dashboard — for children, at scale, without meaningful notice, consent,
+  retention limits or appeal. That is a digital privacy rights problem before it is a
+  technical one.
+
+We do not claim every block is malicious, or that schools should filter nothing. Some
+filtering is legitimate and some material should not reach children. The objection is to
+systems that are opaque, inaccurate and disproportionate.
+
+### 5.2 Boundaries this project keeps
+
+- **Vendor intellectual property is off limits.** No vendor code, binary, installer,
+  configuration, detection signature, category export or credential is included,
+  inspected, extracted or redistributed here. Nothing reproduces proprietary
+  functionality, and nothing is reverse-engineered. Vendor names are used
+  descriptively — they are the trademarks of their owners. ScramOff is not affiliated
+  with, endorsed by or acting on behalf of any vendor, district or school. There is no
+  vendor-specific bypass logic in this repository: it is a general-purpose proxy whose
+  point is transparency, not evasion engineering.
+- **No illegal activity, no cover for it.** The project is not meant to facilitate
+  illegal activity, harassment or the concealment of wrongdoing. It does not hide that a
+  connection happened, and it cannot make legal or policy decisions for anyone.
+- **Not a browser, not permanent, educational only.** ScramOff is not a full browser and
+  does not replace one. It is a temporary fix and a teaching artefact, published for
+  educational purposes only, and it should be taken down once it has served its purpose.
+- **Operators own their deployment.** Acceptable-use rules are theirs. If a deployment is
+  meant to be auditable, keep the default posture of no destination logs and publish that
+  fact — logging destinations is a policy decision the operator must make explicitly, and
+  it changes what they must disclose to users.
+
+The full position is in [PROTEST.md](PROTEST.md).

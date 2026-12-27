@@ -1,22 +1,60 @@
 # ScramOff
 
-**A privacy-focused web proxy you can host yourself.** ScramOff puts a real
+**A privacy-focused web proxy, published as a protest site.** ScramOff puts a real
 [Scramjet](https://github.com/MercuryWorkshop/scramjet) browsing engine behind a
-dark, tightly built interface, then wraps it in controls that reduce routine
-third-party tracking — and in a server that refuses to be an open relay.
+dark, tightly built interface, wraps it in controls that reduce routine
+third-party tracking, and serves it from a server that refuses to be an open relay.
 
-It exists because students deserve better than opaque monitoring and broken
-filtering dressed up as safety. It is **not** a tool for defeating access
-controls, hiding prohibited activity, or promising anonymity it cannot deliver.
-Read [docs/PRIVACY.md](docs/PRIVACY.md) before you trust it with anything
-sensitive, and [docs/SECURITY-THREAT-MODEL.md](docs/SECURITY-THREAT-MODEL.md)
-before you expose it to a network.
+It exists because students deserve better than opaque monitoring and blocking that gets
+safety wrong. It is a **temporary, educational protest project**: not a product, not a
+full browser, not a permanent solution, and not a way to hide wrongdoing.
 
 > **Protest statement (also on the in-app About page):**
 > This project was created in protest of invasive student surveillance, opaque
 > EdTech monitoring practices, and unreliable blocking technologies imposed on
 > students without meaningful transparency or control. Privacy is not inherently
 > suspicious, and access to information should not be unnecessarily restricted.
+
+## Why this exists
+
+- **Filtering that fails the people who need it.** Category filters maintained by
+  vendors, applied district-wide, routinely sweep up crisis and mental-health
+  information, trans and queer health resources, sex education, harm-reduction advice and
+  peer support — labelling them `adult`, `unknown` or `proxy/anonymizer`. The block page
+  does not say who decided or how to appeal. Filtering products, **Lightspeed Systems**
+  among them, are widely reported by students, teachers and journalists to misclassify
+  exactly these categories.
+- **It does not land evenly.** Identity content reads as adult content, community
+  organising as activism, research on race and sexuality as controversy. Queer students,
+  and Black and brown students, meet the block page most often — and keyword alerting
+  turns curiosity into a disciplinary record.
+- **Surveillance as a default.** Appliances, extensions and device agents can log
+  searches, page titles and screenshots, sometimes escalating keywords or keystrokes to
+  an adult's dashboard — for children, at scale, without meaningful notice, consent,
+  retention limits or appeal. That is a privacy rights violation before it is a
+  technical problem.
+
+None of that means every block is malicious or that schools should filter nothing. The
+objection is to systems that are opaque, inaccurate and disproportionate. The full
+position, including its boundaries, is in [docs/PROTEST.md](docs/PROTEST.md).
+
+## What this project will not do
+
+- **Harm a vendor's intellectual property.** No vendor code, binary, configuration,
+  detection signature or credential is included, inspected, extracted or redistributed
+  here. No proprietary functionality is reproduced and nothing is reverse-engineered.
+  Vendor names are trademarks of their owners, used descriptively; this project is not
+  affiliated with, endorsed by or acting on behalf of any vendor, district or school.
+- **Facilitate illegal activity.** ScramOff is not meant to facilitate illegal activity,
+  harassment or the concealment of wrongdoing. It does not hide that a connection
+  happened, and it cannot make legal or policy decisions for you.
+- **Replace anything.** It is not a full browser (no extensions, password managers,
+  downloads, native apps), not a permanent fix for surveillance or bad filtering, and not
+  a hosted service with a roadmap. Deploy it, learn from it, take it down.
+- **Promise anonymity.** Your network, your device and the proxy operator can still see
+  connections. Read [docs/PRIVACY.md](docs/PRIVACY.md) before trusting it with anything
+  sensitive, and [docs/SECURITY-THREAT-MODEL.md](docs/SECURITY-THREAT-MODEL.md) before
+  exposing it to a network.
 
 ---
 
@@ -159,6 +197,8 @@ npm run verify:assets
 
 ## Limitations, stated plainly
 
+- **Educational use only, and temporary.** This is a protest artefact meant to be read,
+  tested and retired — not a service to depend on.
 - **Not anonymous.** The proxy operator sees the destination hosts your session
   requests; your network administrator sees that this host is being used and how
   much traffic it carries; endpoint software sees everything the browser shows.

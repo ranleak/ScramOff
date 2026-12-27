@@ -68,6 +68,22 @@ patched release**, and the dependency is inside the engine we ship unmodified.
   cannot hide a new issue. We will drop the allowlist as soon as the engine ships a
   fixed `domutils`.
 
+## Trademarks and no affiliation
+
+Vendor and product names that appear in this project's documentation and UI (for example
+**Lightspeed Systems** and **Lightspeed Filter**) are the trademarks of their respective
+owners. They are used **descriptively**, to discuss publicly reported practices in
+educational technology filtering — not to imply any connection, sponsorship or
+endorsement.
+
+- No vendor code, binary, installer, configuration file, detection signature, category
+  export or credential from any filtering vendor is included, inspected, extracted or
+  redistributed in this repository.
+- No proprietary functionality is reproduced here, and this project does not
+  reverse-engineer a product.
+- ScramOff is not affiliated with, endorsed by or acting on behalf of any vendor, school
+  or district.
+
 ## Assets
 
 - The logo, favicon and all icons are original SVG authored for this project

@@ -1,7 +1,7 @@
 {
   "name": "ScramOff",
   "short_name": "ScramOff",
-  "description": "Privacy-focused web proxy built on the Scramjet engine.",
+  "description": "A protest site about EdTech filtering and student surveillance \u2014 a privacy-focused proxy, for educational purposes only.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
