@@ -8,6 +8,7 @@ import {
   privacyNotice,
   primaryActions,
   protestNotice,
+  studentNotice,
   suggestions,
 } from "../chrome";
 import { card, statTile } from "../components";
@@ -56,7 +57,8 @@ export function createHomePage(env: AppEnv): PageHandle {
         suggestions(env),
         primaryActions(env),
         protestNotice(env),
-        privacyNotice(env)
+        privacyNotice(env),
+        studentNotice(env)
       ),
       h(
         "aside",

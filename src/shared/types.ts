@@ -117,6 +117,16 @@ export interface PublicConfig {
     bareUrl: string;
     /** Path prefix reserved for proxied documents (Scramjet frame prefix). */
     framePrefix: string;
+    /** Prefix every JSON API route lives under. */
+    apiPrefix: string;
+  };
+  /**
+   * Experimental low-observability profile. Reported so the UI can disclose
+   * that the deployment is running neutral paths; it is not a promise of
+   * anonymity (see docs/LOW-OBSERVABILITY.md).
+   */
+  stealth: {
+    enabled: boolean;
   };
   privacy: {
     defaults: PrivacySettings;

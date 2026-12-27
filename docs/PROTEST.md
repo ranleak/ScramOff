@@ -73,8 +73,13 @@ similar company.**
 - Vendor names are used **descriptively**, to discuss publicly reported practices. They
   are the trademarks of their respective owners. ScramOff is not affiliated with,
   endorsed by, sponsored by, or acting on behalf of any vendor, district or school.
-- ScramOff does not include vendor-specific bypass logic, signatures or fingerprints. It
-  is a general-purpose proxy; its point is transparency, not evasion engineering.
+- ScramOff does not include vendor-specific bypass logic, signatures or fingerprints.
+  The one evasion-adjacent feature is an **opt-in, off-by-default** low-observability
+  profile (`STEALTH_MODE`) that changes only this deployment's own path, file and
+  header names. It is general-purpose, targets no product, reproduces nothing
+  proprietary, and is documented with hard limits in
+  [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md). The default build remains the
+  transparent one.
 
 ### 2.2 Not a vehicle for illegal activity
 
@@ -107,13 +112,19 @@ one, and collects nothing.
 ## 3. What "educational purposes only" means here
 
 - The interesting parts are documented and tested: the build, the threat model, the
-  privacy data map, the policy functions behind each switch, and 141 automated tests.
+  privacy data map, the policy functions behind each switch, and an automated test
+  suite that covers them.
 - Using it is meant to teach what filtering and monitoring actually do to a request, so
   that a student, a teacher or a parent can make a concrete argument instead of a vague
   one.
 - It is not a curriculum for circumvention: this repository contains no vendor-specific
-  bypass techniques, no detection-evasion research, and no instructions for hiding
-  activity from a school.
+  bypass techniques, no vendor signatures and no reverse-engineered detection logic.
+  The opt-in low-observability profile is a general change to a deployment's own names,
+  documented with hard limits and an explicit advisory, not an instructions-for-hiding
+  manual. See [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md).
+- **Students:** do not use this to reach anything you would not want your school to see.
+  If a block is wrong — a crisis line, a health resource, an identity resource — the
+  answer is to challenge it with evidence, not to hide from it.
 - If you are in crisis, do not wait on a filter. Contact your local emergency number, or
   in the United States call or text **988** (Suicide & Crisis Lifeline), and tell a
   trusted adult if you can.

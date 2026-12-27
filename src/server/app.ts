@@ -24,7 +24,7 @@ import { DEFAULT_PRIVACY_SETTINGS } from "../shared/types";
 import type { ServerConfig } from "./config";
 import { createLogger, type Logger } from "./logger";
 import { Metrics } from "./metrics";
-import { loadBuildMeta, verifyIntegrity, type BuildMeta } from "./integrity";
+import { loadBuildMeta, verifyIntegrity, type BuildMeta, type EnginePaths } from "./integrity";
 import { loadShell, type Shell } from "./shell";
 import { securityHeaders } from "./security/headers";
 import { PeriodBudget, Semaphore, SlidingWindowLimiter } from "./security/rate-limit";
@@ -55,11 +55,17 @@ export interface CreateAppOptions {
 }
 
 export async function createApp(options: CreateAppOptions): Promise<App> {
-  const { config } = options;
-  const logger = options.logger ?? createLogger(config.logLevel);
+  const logger = options.logger ?? createLogger(options.config.logLevel);
   const metrics = options.metrics ?? new Metrics();
 
-  const meta = await loadBuildMeta(config.buildMetaPath);
+  const meta = await loadBuildMeta(options.config.buildMetaPath);
+  const config = applyManifestPaths(options.config, meta.paths);
+  if (options.config.stealth.enabled !== config.stealth.enabled) {
+    logger.warn("STEALTH_MODE does not match the build manifest; the manifest is authoritative", {
+      configured: options.config.stealth.enabled,
+      built: config.stealth.enabled,
+    });
+  }
 
   const integrity = await verifyIntegrity(config.clientDir, meta);
   const integrityOk = integrity.missing.length === 0 && integrity.mismatched.length === 0;
@@ -128,6 +134,10 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
     transport: {
       bareUrl: config.proxy.barePath,
       framePrefix: meta.paths.framePrefix,
+      apiPrefix: config.apiPrefix,
+    },
+    stealth: {
+      enabled: config.stealth.enabled,
     },
     privacy: {
       defaults: DEFAULT_PRIVACY_SETTINGS,
@@ -164,8 +174,10 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
     adminToken: config.adminToken,
     integrity: { ok: integrityOk, checked: integrity.checked },
     bareUrl: config.proxy.barePath,
+    apiPrefix: config.apiPrefix,
     sessionTtlSeconds: config.session.ttlSeconds,
     cookieName: config.session.cookieName,
+    csrfHeaderName: config.session.csrfHeaderName,
     requireSession: config.session.requireSession,
   };
 
@@ -210,7 +222,7 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
         return;
       }
       if (config.session.requireSession) {
-        const token = proxyToken(req);
+        const token = proxyToken(req, config.session.headerName);
         if (!token) {
           rejectUpgrade(socket, 401, "session_required");
           return;
@@ -258,14 +270,14 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
       return handleProxyRequest(ctx);
     }
 
-    if (pathname.startsWith("/api/")) {
+    if (pathname.startsWith(config.apiPrefix)) {
       const handled = await handleApi(ctx, apiDeps);
       if (!handled) sendError(res, 404, "not_found", "Unknown API endpoint.");
       return;
     }
 
-    if (pathname === "/sw.js") {
-      return serveFile(ctx, "sw.js", "no-cache", undefined, {
+    if (pathname === meta.paths.serviceWorker) {
+      return serveFile(ctx, meta.paths.serviceWorker.slice(1), "no-cache", undefined, {
         "Service-Worker-Allowed": "/",
         "Content-Type": "text/javascript; charset=utf-8",
       });
@@ -328,7 +340,7 @@ export async function createApp(options: CreateAppOptions): Promise<App> {
 
   async function handleProxyRequest(ctx: RequestContext): Promise<void> {
     if (config.session.requireSession) {
-      const token = ctx.session?.token ?? proxyToken(ctx.req);
+      const token = ctx.session?.token ?? proxyToken(ctx.req, config.session.headerName);
       if (!token) {
         metrics.increment("proxy.rejected.no_session");
         sendError(ctx.res, 401, "session_required", "A ScramOff session is required.");
@@ -517,6 +529,54 @@ function withSlash(value: string): string {
   return value.endsWith("/") ? value : `${value}/`;
 }
 
+/**
+ * Resolve the identifiers shared by the client and server.
+ *
+ * A low-observability manifest is authoritative: mixing a runtime path or
+ * header with the client's compiled fingerprint would break the app. For a
+ * normal build, preserve an explicitly different runtime value for backwards
+ * compatibility. A value equal to the standard default is treated as
+ * unspecified, which lets a custom build-time value in the manifest take
+ * effect. Older manifests simply fall back to the configured values.
+ */
+function applyManifestPaths(config: ServerConfig, paths: EnginePaths): ServerConfig {
+  const stealth = paths.stealth ?? config.stealth.enabled;
+  const resolveIdentifier = (
+    manifestValue: string | undefined,
+    runtimeValue: string,
+    defaultValue: string
+  ): string =>
+    !stealth && runtimeValue !== defaultValue ? runtimeValue : manifestValue || runtimeValue;
+
+  return {
+    ...config,
+    session: {
+      ...config.session,
+      cookieName: resolveIdentifier(
+        paths.cookieName,
+        config.session.cookieName,
+        "scramoff_session"
+      ),
+      headerName: resolveIdentifier(
+        paths.sessionHeader,
+        config.session.headerName,
+        "x-scramoff-session"
+      ),
+      csrfHeaderName: resolveIdentifier(
+        paths.csrfHeader,
+        config.session.csrfHeaderName,
+        "x-scramoff-csrf"
+      ),
+    },
+    proxy: {
+      ...config.proxy,
+      barePath: resolveIdentifier(paths.barePath, config.proxy.barePath, "/bare/v3/"),
+    },
+    apiPrefix: resolveIdentifier(paths.apiPrefix, config.apiPrefix, "/api/"),
+    stealth: { enabled: stealth },
+  };
+}
+
 /** Client address resolution that cannot be spoofed unless explicitly trusted. */
 export function clientAddress(req: IncomingMessage, config: ServerConfig): string {
   if (config.trustProxy) {
@@ -534,8 +594,8 @@ export function clientAddress(req: IncomingMessage, config: ServerConfig): strin
 }
 
 /** Session token presented as a header (bare transport) or cookie (WS upgrade). */
-export function proxyToken(req: IncomingMessage): string | null {
-  const header = req.headers["x-scramoff-session"];
+export function proxyToken(req: IncomingMessage, headerName = "x-scramoff-session"): string | null {
+  const header = req.headers[headerName.toLowerCase()];
   if (typeof header === "string" && header.length > 0 && header.length < 4096) {
     return header;
   }

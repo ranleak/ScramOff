@@ -174,7 +174,7 @@ export function createSettingsPage(env: AppEnv): PageHandle {
         }),
         statTile({
           label: "Transport",
-          value: env.config?.transport.bareUrl ?? "/bare/v3/",
+          value: env.config?.transport.bareUrl ?? __ENGINE_PATHS__.barePath,
           hint: "session-authenticated",
           iconName: "activity",
         })
@@ -309,8 +309,22 @@ export function createSettingsPage(env: AppEnv): PageHandle {
             : "not probed"
         ),
         definition("Blocklist size", `${env.engine.blocklistSize} hosts`),
-        definition("Frame prefix", config?.transport.framePrefix ?? "—")
+        definition("Frame prefix", config?.transport.framePrefix ?? "—"),
+        definition(
+          "Low-observability build",
+          __ENGINE_PATHS__.stealth ? "on — neutral, secret-derived paths" : "off"
+        )
       ),
+      __ENGINE_PATHS__.stealth
+        ? h(
+            "p",
+            { class: "card-note" },
+            "This deployment uses neutral, secret-derived identifiers for its service worker, ",
+            "engine assets, API routes and proxy mount. It reduces path-and-name classification; ",
+            "it is not anonymity. See the privacy documentation for the limits and the advisory ",
+            "to students."
+          )
+        : null,
       h(
         "div",
         { class: "button-row" },

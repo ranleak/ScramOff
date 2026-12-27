@@ -100,6 +100,8 @@ describe("application shell", () => {
     expect(text).toMatch(/Educational use only/i);
     expect(text).toMatch(/not a full browser/i);
     expect(text).toMatch(/not a permanent fix/i);
+    expect(text).toMatch(/would not want your school to see/i);
+    expect(text).toMatch(/do not use it to hide wrongdoing/i);
   });
 
   it("survives an unreachable API", () => {

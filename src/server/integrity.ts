@@ -23,6 +23,8 @@ export interface BuildFileInfo {
 }
 
 export interface EnginePaths {
+  /** True when the experimental low-observability profile is active. */
+  stealth: boolean;
   engineBase: string;
   controllerBase: string;
   framePrefix: string;
@@ -32,6 +34,20 @@ export interface EnginePaths {
   controllerInject: string;
   controllerSw: string;
   virtualWasm: string;
+  /** Directories (relative to the client build root) holding engine assets. */
+  directories: { scramjet: string; controller: string };
+  /** Service worker URL. */
+  serviceWorker: string;
+  /** Bare-server v3 mount path. */
+  barePath: string;
+  /** JSON API prefix (ends with "/"). */
+  apiPrefix: string;
+  /** Session token header name. */
+  sessionHeader: string;
+  /** CSRF token header name. */
+  csrfHeader: string;
+  /** Session cookie name. */
+  cookieName: string;
 }
 
 export interface BuildMeta {

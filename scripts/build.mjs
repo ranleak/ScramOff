@@ -33,38 +33,77 @@ const WATCH = args.has("--watch");
 const COMPRESSIBLE = /\.(html|js|mjs|css|json|webmanifest|svg|txt|xml|wasm)$/;
 
 const paths = resolveEnginePaths();
+if (paths.stealth) {
+  log("low-observability profile: paths derived from STEALTH_SECRET");
+}
 
 const SCRAMJET_PKG = join(ROOT, "node_modules/@mercuryworkshop/scramjet/dist");
 const CONTROLLER_PKG = join(ROOT, "node_modules/@mercuryworkshop/scramjet-controller/dist");
 
-/** Files each engine package contributes to the build. */
-const SCRAMJET_FILES = ["scramjet.js", "scramjet.wasm"];
-const CONTROLLER_FILES = ["controller.api.js", "controller.inject.js", "controller.sw.js"];
+/**
+ * Files each engine package contributes to the build, mapped to their emitted
+ * paths. Under the low-observability profile the emitted names are neutral
+ * tokens derived from `STEALTH_SECRET`; otherwise the upstream names are kept.
+ */
+const ENGINE_FILES = [
+  {
+    from: SCRAMJET_PKG,
+    dir: paths.directories.scramjet,
+    source: "scramjet.js",
+    dest: paths.scramjetJs,
+  },
+  {
+    from: SCRAMJET_PKG,
+    dir: paths.directories.scramjet,
+    source: "scramjet.wasm",
+    dest: paths.scramjetWasm,
+  },
+  {
+    from: CONTROLLER_PKG,
+    dir: paths.directories.controller,
+    source: "controller.api.js",
+    dest: paths.controllerApi,
+  },
+  {
+    from: CONTROLLER_PKG,
+    dir: paths.directories.controller,
+    source: "controller.inject.js",
+    dest: paths.controllerInject,
+  },
+  {
+    from: CONTROLLER_PKG,
+    dir: paths.directories.controller,
+    source: "controller.sw.js",
+    dest: paths.controllerSw,
+  },
+];
 
 function log(message) {
   process.stdout.write(`[build] ${message}\n`);
 }
 
 async function copyEngine() {
-  const targets = [
-    {
-      from: SCRAMJET_PKG,
-      to: join(CLIENT_DIST, paths.directories.scramjet),
-      files: SCRAMJET_FILES,
-    },
-    {
-      from: CONTROLLER_PKG,
-      to: join(CLIENT_DIST, paths.directories.controller),
-      files: CONTROLLER_FILES,
-    },
-  ];
-  for (const target of targets) {
-    await mkdir(target.to, { recursive: true });
-    for (const file of target.files) {
-      await cp(join(target.from, file), join(target.to, file));
-    }
+  for (const file of ENGINE_FILES) {
+    const directory = join(CLIENT_DIST, file.dir);
+    await mkdir(directory, { recursive: true });
+    const destination = join(CLIENT_DIST, file.dest.replace(/^\//, ""));
+    await cp(join(file.from, file.source), destination);
+    if (destination.endsWith(".js")) await stripSourceMapComment(destination);
   }
-  log(`engine assets → ${paths.engineBase}/sj, ${paths.engineBase}/ctl`);
+  log(
+    `engine assets → ${paths.engineBase} (${paths.stealth ? "neutral names" : "upstream names"})`
+  );
+}
+
+/**
+ * Engine bundles carry a `//# sourceMappingURL=…` comment that names the
+ * upstream file. No source map is shipped, so the comment is dead weight and a
+ * free fingerprint; drop it.
+ */
+async function stripSourceMapComment(file) {
+  const source = await readFile(file, "utf8");
+  const scrubbed = source.replace(/\n?\/\/#\s*sourceMappingURL=[^\n]*/g, "\n");
+  if (scrubbed !== source) await writeFile(file, scrubbed);
 }
 
 async function buildClient() {
@@ -77,7 +116,7 @@ async function buildClient() {
 }
 
 async function buildServiceWorker() {
-  const outfile = join(CLIENT_DIST, "sw.js");
+  const outfile = join(CLIENT_DIST, paths.serviceWorker.replace(/^\//, ""));
   await esbuild.build({
     entryPoints: [join(ROOT, "src/client/sw.ts")],
     outfile,

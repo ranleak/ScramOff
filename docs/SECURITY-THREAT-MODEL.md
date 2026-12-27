@@ -111,8 +111,11 @@ container, no cloud metadata access, blocked link-local), and prefer
 - Static files resolve through `resolveStaticFile()`, which rejects `..` segments,
   encoded traversal, backslashes, NUL bytes and dotfiles, then confirms the resolved
   path stays inside the client directory.
-- Only `/assets/*`, `/favicon.svg`, `/manifest.webmanifest`, `/sw.js`, `/robots.txt`,
-  `/.well-known/security.txt` and engine prefixes are servable; everything else 404s.
+- Only `/assets/*`, `/favicon.svg`, `/manifest.webmanifest`, the service worker,
+  `/robots.txt`, `/.well-known/security.txt`, the API prefix and engine prefixes
+  are servable; everything else 404s. The service worker, API prefix and engine
+  prefixes come from the hashed, integrity-checked build manifest, so under `STEALTH_MODE` they are
+  the secret-derived neutral paths rather than `/sw.js`, `/api/` and `/vendor/*`.
 - Error responses never include stack traces; proxy 5xx bodies are replaced with
   `{"error":{"code":"proxy_failure"}}`, and the bare server's CORS headers are
   stripped (they would otherwise advertise this host as a general-purpose relay).
@@ -126,8 +129,9 @@ container, no cloud metadata access, blocked link-local), and prefer
 - Dependencies are pinned exactly in `package.json`; `package-lock.json` is committed;
   `npm audit --omit=dev` is clean; an `overrides` entry pins esbuild to a patched
   version.
-- Engine, controller and utils are used **unmodified**; no patches, no vendored
-  forks, so upgrades are auditable version bumps.
+- Engine, controller and utils code is used **unmodified**; no patches or vendored
+  forks, so upgrades are auditable version bumps. The build may remove dead
+  `sourceMappingURL` comments and rename emitted files under the optional profile.
 - Licenses and attribution: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 - Residual risk: a malicious upstream release. Mitigation: review changelogs, pin
   versions, rebuild, and re-run the tests before deploying.
@@ -159,16 +163,17 @@ need. That trade-off is documented in [BROWSER-COMPATIBILITY.md](BROWSER-COMPATI
 
 ## 4. Residual risks (accepted, documented)
 
-| Risk                                       | Why it remains                                                                                 | Mitigation                                                                                  |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Operator sees destination hosts            | The proxy is the network path.                                                                 | Documented; no per-destination logs by default; self-host if you do not trust the operator. |
-| Network admin sees proxy usage             | The connection is to your host.                                                                | TLS, no hostname leakage beyond your domain; documented in PRIVACY.md.                      |
-| Endpoint monitoring software               | Out of scope for any in-browser proxy.                                                         | Not claimed otherwise.                                                                      |
-| DNS rebinding to private IPs               | Validation happens on the hostname.                                                            | Deployment guidance; allowlists; egress-only environments.                                  |
-| Malicious proxied content attacking itself | The engine sandboxes per-frame, but a malicious site can still fingerprint/attack its own tab. | CSP on shell, no cross-frame secrets, cookie jar isolation.                                 |
-| XSS in the app shell                       | Would expose the session token.                                                                | Strict CSP, DOM-only rendering, dependency pinning, no inline event handlers.               |
-| In-memory rate limits                      | Per-instance, reset on restart.                                                                | Global ceiling, proxy-level limiter, or shared limiter for clusters.                        |
-| WebSocket abuse                            | Long-lived connections are expensive.                                                          | Upgrade rate limit, connection limiter, max concurrency.                                    |
+| Risk                                       | Why it remains                                                                                 | Mitigation                                                                                                                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Operator sees destination hosts            | The proxy is the network path.                                                                 | Documented; no per-destination logs by default; self-host if you do not trust the operator.                                                                                                     |
+| Network admin sees proxy usage             | The connection is to your host.                                                                | TLS, no hostname leakage beyond your domain; documented in PRIVACY.md.                                                                                                                          |
+| Passive path/name classification           | The default deployment exposes recognisable proxy paths and file names.                        | Optional experimental `STEALTH_MODE` derives those identifiers; it does not inspect or hide content, defeat TLS interception/endpoint agents, or reclassify a domain. See LOW-OBSERVABILITY.md. |
+| Endpoint monitoring software               | Out of scope for any in-browser proxy.                                                         | Not claimed otherwise.                                                                                                                                                                          |
+| DNS rebinding to private IPs               | Validation happens on the hostname.                                                            | Deployment guidance; allowlists; egress-only environments.                                                                                                                                      |
+| Malicious proxied content attacking itself | The engine sandboxes per-frame, but a malicious site can still fingerprint/attack its own tab. | CSP on shell, no cross-frame secrets, cookie jar isolation.                                                                                                                                     |
+| XSS in the app shell                       | Would expose the session token.                                                                | Strict CSP, DOM-only rendering, dependency pinning, no inline event handlers.                                                                                                                   |
+| In-memory rate limits                      | Per-instance, reset on restart.                                                                | Global ceiling, proxy-level limiter, or shared limiter for clusters.                                                                                                                            |
+| WebSocket abuse                            | Long-lived connections are expensive.                                                          | Upgrade rate limit, connection limiter, max concurrency.                                                                                                                                        |
 
 ## 5. Reporting
 

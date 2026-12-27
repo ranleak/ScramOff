@@ -454,6 +454,79 @@ export function createAboutPage(env: AppEnv): PageHandle {
 
     h(
       "section",
+      { class: "section-block", "aria-label": "Experimental low-observability build" },
+      h("h2", { class: "section-block__title" }, "An experimental low-observability build"),
+      h(
+        "div",
+        { class: "doc-grid" },
+        card(
+          "doc-card",
+          h("h2", null, "What it is"),
+          h(
+            "p",
+            null,
+            "An optional, off-by-default build profile. With STEALTH_MODE enabled and a ",
+            "STEALTH_SECRET set, every internal identifier — the service worker, the engine ",
+            "assets, the API routes, the proxy mount, the frame prefix, the session header and ",
+            "cookie — is derived from that secret instead of using the defaults. The point is ",
+            "to avoid being recognised by path and filename alone."
+          ),
+          h(
+            "p",
+            null,
+            "It is a general-purpose change to this deployment's own naming. It is not ",
+            "vendor-specific, it contains no vendor code or signatures, and it does not ",
+            "reverse-engineer anyone's product."
+          )
+        ),
+        card(
+          "doc-card",
+          h("h2", null, "What it is not"),
+          h(
+            "ul",
+            { class: "bullet-list bullet-list--warn" },
+            h(
+              "li",
+              null,
+              "Not anonymity. Your network, your device and this server still see the connection."
+            ),
+            h(
+              "li",
+              null,
+              "Not a way to hide the engine. The engine code is served unchanged; a client that ",
+              "downloads it can still read it."
+            ),
+            h(
+              "li",
+              null,
+              "Not a defence against TLS interception, a device agent, or a domain that is ",
+              "already categorised as a proxy. Against those, nothing in a browser helps."
+            ),
+            h(
+              "li",
+              null,
+              "Not a licence to break rules. It exists to make filtering contestable, not to ",
+              "make wrongdoing invisible."
+            )
+          )
+        )
+      ),
+      h(
+        "div",
+        { class: "notice notice--student" },
+        h("span", { class: "notice__glyph" }, icon("info", 16)),
+        h(
+          "p",
+          null,
+          "Students: do not use this to reach anything you would not want your school to see. ",
+          "If a block is wrong, the answer is to challenge it — with evidence, in public — not to ",
+          "hide from it."
+        )
+      )
+    ),
+
+    h(
+      "section",
       { class: "credits" },
       h("h2", null, "Credits and licensing"),
       h(

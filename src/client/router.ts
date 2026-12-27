@@ -72,7 +72,9 @@ export class Router {
     if (!href.startsWith("/") || href.startsWith("//")) return;
     const url = new URL(href, location.origin);
     if (url.origin !== location.origin) return;
-    if (url.pathname === "/api/session") return;
+    // API links are not SPA routes. Use the build-time prefix so custom and
+    // low-observability deployments do not intercept their own API requests.
+    if (url.pathname.startsWith(__ENGINE_PATHS__.apiPrefix)) return;
     event.preventDefault();
     this.navigate(url.pathname + url.search);
   }

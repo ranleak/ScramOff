@@ -172,6 +172,15 @@ export class BrowserEngine {
           wasmPath: __ENGINE_PATHS__.scramjetWasm,
           virtualWasmPath: __ENGINE_PATHS__.virtualWasm,
         },
+        // The controller masks these files from performance entries and error
+        // stacks. Keep the renamed injection and virtual-WASM files masked too;
+        // its deepmerge retains the upstream entries for default builds.
+        scramjetConfig: {
+          maskedfiles: [
+            __ENGINE_PATHS__.controllerInject.split("/").pop() ?? __ENGINE_PATHS__.controllerInject,
+            __ENGINE_PATHS__.virtualWasm,
+          ],
+        },
       });
 
       await this.controller.wait();
@@ -325,9 +334,24 @@ export function detectSupport(): SupportCheck {
 export async function registerServiceWorker(
   onProgress?: (message: string) => void
 ): Promise<ServiceWorkerRegistration> {
-  if (navigator.serviceWorker.controller) {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (registration) return registration;
+  const expectedUrl = new URL(__ENGINE_PATHS__.serviceWorker, location.href).href;
+  const rootScope = new URL("/", location.href).href;
+  const existing = await navigator.serviceWorker.getRegistration();
+  if (
+    existing &&
+    existing.scope === rootScope &&
+    navigator.serviceWorker.controller?.scriptURL === expectedUrl &&
+    existing.active?.scriptURL === expectedUrl
+  ) {
+    return existing;
+  }
+
+  // A previous build may have registered a different worker (notably when
+  // rotating STEALTH_SECRET). Browsers reject register() for a scope whose
+  // active worker has a different script URL, so unregister that stale scope
+  // before installing the new fingerprint.
+  if (existing?.scope === rootScope && existing.active?.scriptURL !== expectedUrl) {
+    await existing.unregister();
   }
 
   onProgress?.("Installing the service worker…");
@@ -338,7 +362,7 @@ export async function registerServiceWorker(
 
   const activation = await waitForActivation(registration, onProgress);
   onProgress?.("Waiting for the service worker to take control…");
-  await waitForController(registration);
+  await waitForController(registration, expectedUrl);
   return activation;
 }
 
@@ -377,8 +401,11 @@ function waitForActivation(
   });
 }
 
-function waitForController(registration: ServiceWorkerRegistration): Promise<void> {
-  if (navigator.serviceWorker.controller) return Promise.resolve();
+function waitForController(
+  registration: ServiceWorkerRegistration,
+  expectedUrl: string
+): Promise<void> {
+  if (navigator.serviceWorker.controller?.scriptURL === expectedUrl) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       navigator.serviceWorker.removeEventListener("controllerchange", onChange);
@@ -389,6 +416,7 @@ function waitForController(registration: ServiceWorkerRegistration): Promise<voi
       );
     }, SW_READY_TIMEOUT_MS);
     const onChange = () => {
+      if (navigator.serviceWorker.controller?.scriptURL !== expectedUrl) return;
       clearTimeout(timer);
       navigator.serviceWorker.removeEventListener("controllerchange", onChange);
       resolve();

@@ -3,23 +3,29 @@
 This document explains how ScramOff behaves on managed networks — school districts,
 libraries, corporate fleets — where filtering appliances, TLS inspection, endpoint
 agents and DNS enforcement are in play. It describes **behaviour and limitations**.
-It deliberately contains no instructions for evading policy, no appliance-specific
-bypasses, and no attempt to reproduce proprietary filtering functionality.
+
+ScramOff ships one opt-in, off-by-default experimental profile that changes the
+deployment's own naming (`STEALTH_MODE`; see
+[LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md)). It is general-purpose: it contains no
+appliance-specific bypass, no vendor signature and no attempt to reproduce proprietary
+filtering functionality. It cannot defeat TLS interception, a device agent or an
+already-categorised domain, and the documentation says so.
 
 If your network prohibits this class of software, that is a policy question for the
-people responsible for it — not something this document will help you work around.
+people responsible for it. Renaming a path does not change what the software does, and
+this document will not help you hide wrongdoing.
 
 ---
 
 ## 1. What a filtering appliance typically sees
 
-| Layer                                 | What the appliance observes                                         | ScramOff's position                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| DNS                                   | The hostname of the proxy deployment (not the sites inside it)      | Your domain appears in queries/logs. ScramOff does no DNS smuggling.                   |
-| SNI / TLS                             | The proxy host's hostname                                           | Same as any HTTPS site.                                                                |
-| HTTP request                          | Host header of the proxy, path names (`/`, `/browse`, `/bare/v3/…`) | Paths are neutral; the engine prefix is configurable (`ENGINE_BASE`, `FRAME_PREFIX`).  |
-| Device agent                          | Screen contents, keystrokes, application inventory                  | Nothing ScramOff can influence. Endpoint monitoring is out of scope and not mitigated. |
-| Content inspection (TLS interception) | Everything, if the device trusts an interception CA                 | The proxy cannot hide content from an agent that terminates TLS on the device.         |
+| Layer                                 | What the appliance observes                                         | ScramOff's position                                                                                                                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DNS                                   | The hostname of the proxy deployment (not the sites inside it)      | Your domain appears in queries/logs. ScramOff does no DNS smuggling.                                                                                                                      |
+| SNI / TLS                             | The proxy host's hostname                                           | Same as any HTTPS site.                                                                                                                                                                   |
+| HTTP request                          | Host header of the proxy, path names (`/`, `/browse`, `/bare/v3/…`) | Default paths are proxy-shaped. They are configurable (`ENGINE_BASE`, `FRAME_PREFIX`, `API_PREFIX`, `BARE_PATH`) and the opt-in `STEALTH_MODE` profile derives all of them from a secret. |
+| Device agent                          | Screen contents, keystrokes, application inventory                  | Nothing ScramOff can influence. Endpoint monitoring is out of scope and not mitigated.                                                                                                    |
+| Content inspection (TLS interception) | Everything, if the device trusts an interception CA                 | The proxy cannot hide content from an agent that terminates TLS on the device.                                                                                                            |
 
 The honest summary: on a district-managed device with an agent and a trusted
 interception certificate, **there is no in-browser technique that provides privacy
@@ -28,15 +34,15 @@ says so.
 
 ## 2. Behaviours that matter on filtered networks
 
-| Situation                                        | Behaviour                                                                                                                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| WebSocket upgrades blocked                       | Navigation still works (bare v3 over HTTP), but apps that need sockets (chat, collaborative editors) fail. The UI reports the failure.                        |
-| Service workers blocked by policy                | The browsing view reports "unsupported" instead of pretending; the rest of the app (About, Privacy, Settings) still works.                                    |
-| Destination blocked upstream (DNS/RST)           | The proxy request fails; the user sees a load error with the destination host, not a blank frame.                                                             |
-| Proxy host categorised as `Proxy/Anonymizer`     | The deployment may be blocked outright. This is the appliance doing its job; ScramOff does not disguise itself as another category and has no "stealth mode". |
-| Destination requires a login tied to the network | Works, but third-party cookie restriction (on by default) can break SSO redirect chains — disable it for that session.                                        |
-| Large file downloads                             | Streamed through the worker; some appliances throttle or block long-lived connections.                                                                        |
-| Rate limiting by the network                     | `429` from ScramOff is surfaced with a retry hint in the UI.                                                                                                  |
+| Situation                                        | Behaviour                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WebSocket upgrades blocked                       | Navigation still works (bare v3 over HTTP), but apps that need sockets (chat, collaborative editors) fail. The UI reports the failure.                                                                                                                      |
+| Service workers blocked by policy                | The browsing view reports "unsupported" instead of pretending; the rest of the app (About, Privacy, Settings) still works.                                                                                                                                  |
+| Destination blocked upstream (DNS/RST)           | The proxy request fails; the user sees a load error with the destination host, not a blank frame.                                                                                                                                                           |
+| Proxy host categorised as `Proxy/Anonymizer`     | The deployment may be blocked outright. The default build does not disguise the deployment. The opt-in `STEALTH_MODE` profile renames paths, filenames and headers, but it cannot reclassify a hostname — see [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md). |
+| Destination requires a login tied to the network | Works, but third-party cookie restriction (on by default) can break SSO redirect chains — disable it for that session.                                                                                                                                      |
+| Large file downloads                             | Streamed through the worker; some appliances throttle or block long-lived connections.                                                                                                                                                                      |
+| Rate limiting by the network                     | `429` from ScramOff is surfaced with a retry hint in the UI.                                                                                                                                                                                                |
 
 ## 3. Deployments that fit a filtered network
 
@@ -65,14 +71,17 @@ If you want to know how a filtering product classifies this deployment — for
 documentation, procurement or academic purposes — you can measure it yourself:
 
 1. Deploy ScramOff on a hostname you control, behind TLS.
-2. From the filtered network, request `/`, `/bare/v3/`, and a proxied page.
+2. From the filtered network, request `/`, the service worker, the API prefix and the
+   proxy mount. The exact paths are in `dist/build-meta.json` (`paths`) — they are the
+   defaults unless the deployment was built with `STEALTH_MODE`.
 3. Record which request fails, with which status/block page, at which layer (DNS, TLS,
    HTTP, agent).
 4. Compare against the categories the vendor publishes.
 
-Do not attempt to extract credentials, reproduce proprietary detection logic, or
-automate evasion. This repository intentionally contains no integration with any
-vendor's product, no vendor code, and no reverse-engineered detection signatures.
+Do not attempt to extract credentials, reproduce proprietary detection logic, or build
+tooling that targets one product's detection. This repository intentionally contains
+no integration with any vendor's product, no vendor code, and no reverse-engineered
+detection signatures.
 
 ### About the `lightspeed-filter` reference
 
@@ -120,11 +129,17 @@ systems that are opaque, inaccurate and disproportionate.
   functionality, and nothing is reverse-engineered. Vendor names are used
   descriptively — they are the trademarks of their owners. ScramOff is not affiliated
   with, endorsed by or acting on behalf of any vendor, district or school. There is no
-  vendor-specific bypass logic in this repository: it is a general-purpose proxy whose
-  point is transparency, not evasion engineering.
+  vendor-specific bypass logic in this repository. The one evasion-adjacent feature is
+  the opt-in, off-by-default low-observability profile (`STEALTH_MODE`), which changes
+  only this deployment's own path, file and header names; it is general-purpose,
+  contains no vendor signature, and is documented with hard limits in
+  [LOW-OBSERVABILITY.md](LOW-OBSERVABILITY.md).
 - **No illegal activity, no cover for it.** The project is not meant to facilitate
   illegal activity, harassment or the concealment of wrongdoing. It does not hide that a
-  connection happened, and it cannot make legal or policy decisions for anyone.
+  connection happened, and it cannot make legal or policy decisions for anyone. The
+  low-observability profile is not a hiding place: it is told to students in the app and
+  in the docs, in plain terms, that they should not use it to reach anything they would
+  not want their school to see.
 - **Not a browser, not permanent, educational only.** ScramOff is not a full browser and
   does not replace one. It is a temporary fix and a teaching artefact, published for
   educational purposes only, and it should be taken down once it has served its purpose.

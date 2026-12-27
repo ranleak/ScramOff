@@ -246,7 +246,9 @@ export function createProxyMount(options: ProxyMountOptions): ProxyMount {
       }
     }
     if (config.session.requireSession) {
-      const token = bearerFromHeaders(request) ?? cookieToken(request, config.session.cookieName);
+      const token =
+        bearerFromHeaders(request, config.session.headerName) ??
+        cookieToken(request, config.session.cookieName);
       if (!token) {
         return {
           ok: false,
@@ -364,8 +366,11 @@ function headerValue(request: IncomingMessage, name: string): string | undefined
   return value;
 }
 
-export function bearerFromHeaders(request: IncomingMessage): string | null {
-  const header = headerValue(request, "x-scramoff-session");
+export function bearerFromHeaders(
+  request: IncomingMessage,
+  headerName = "x-scramoff-session"
+): string | null {
+  const header = headerValue(request, headerName);
   if (header && header.length > 0 && header.length < 4096) return header;
   const authorization = headerValue(request, "authorization");
   if (authorization?.startsWith("Bearer ")) {
